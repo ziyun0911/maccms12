@@ -714,7 +714,8 @@
                     url: ADMIN_PATH + '/index/rangeDateDailyVisit.html',
                     data: {
                         startDate: dates[0],
-                        endDate: dates[1]
+                        endDate: dates[1],
+                        __token__: (function(){ var m=document.querySelector('meta[name="mac-admin-csrf"]'); return m?m.getAttribute('content'):''; })()
                     },
                     method: "POST",
                     success: function (data) {
@@ -955,7 +956,8 @@
         $.ajax({
             url: ADMIN_PATH + '/index/botlist.html',
             data: {
-                category: $('#hs-pro-select-currency').val()
+                category: $('#hs-pro-select-currency').val(),
+                __token__: (function(){ var m=document.querySelector('meta[name="mac-admin-csrf"]'); return m?m.getAttribute('content'):''; })()
             },
             method: "POST",
             success: function (data) {

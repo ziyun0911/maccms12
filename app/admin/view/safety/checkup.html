@@ -73,7 +73,7 @@
                 </table>
 
                 <form id="formFix" class="layui-form" method="post" action="{:url('safety/fix')}">
-                    {:token()}
+                    <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}">
                     <input type="hidden" name="action" id="fixAction" value="">
                     <div class="layui-form-item center" style="margin-top:20px;">
                         <button type="button" class="layui-btn layui-btn-normal" id="btnFixRecommended">{:lang('admin/safety/checkup_btn_fix_recommended')}</button>

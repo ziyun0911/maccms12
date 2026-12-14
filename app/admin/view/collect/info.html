@@ -2,7 +2,7 @@
 <div class="page-container p10">
     <form class="layui-form layui-form-pane" method="post" action="" id="movementTable">
         <input id="collect_id" name="collect_id" type="hidden" value="{$info.collect_id}">
-        <input type="hidden" name="__token__" value="{:token()}" />
+        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
         <div class="layui-form-item">
             <label class="layui-form-label">{:lang('admin/collect/name')}：</label>
             <div class="layui-input-block  ">
@@ -116,9 +116,14 @@
 
         $('#btnTest').click(function() {
             var that = $(this);
-            var data = 'cjurl='+ $('#collect_url').val() + '&cjflag='+ '&ac=list';
+            var tokenInput = $('input[name="__token__"]');
+            var tokenVal = tokenInput.val() || '';
+            var data = 'cjurl='+ $('#collect_url').val() + '&cjflag='+ '&ac=list&__token__=' + encodeURIComponent(tokenVal);
 
             $.post("{:url('test')}",data,function(r){
+                if (r.data && r.data.__token__) {
+                    tokenInput.val(r.data.__token__);
+                }
                 if(r.code==1){
                     layer.msg( "{:lang('admin/collect/test_ok')}" + '：'+ r.msg ,{time:1800});
                     if(r.msg=='json'){

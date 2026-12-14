@@ -6,7 +6,7 @@ use think\Validate;
 class Token extends Validate
 {
     protected $rule =   [
-        '__token__'  =>  'require|token',
+        '__token__'  =>  'token',
     ];
 
     protected $message  =   [

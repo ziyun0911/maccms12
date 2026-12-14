@@ -206,15 +206,23 @@ layui.use(['jquery','layer'], function(){
                         layer.close(idx2);
                         layer.close(index);
                         var loading2 = layer.load(1);
+                        var metaTok = document.querySelector('meta[name="mac-admin-csrf"]');
                         $.ajax({
                             url: RH_URLS.cleanDupTypes,
                             type: 'POST',
                             contentType: 'application/json',
-                            data: JSON.stringify({actions: actions}),
+                            headers: metaTok ? {'X-CSRF-Token': metaTok.getAttribute('content')} : {},
+                            data: JSON.stringify({actions: actions, __token__: metaTok ? metaTok.getAttribute('content') : ''}),
                             dataType: 'json',
                             success: function(res2){
                                 layer.close(loading2);
                                 layer.alert(res2.msg, {icon: res2.code==1?1:2});
+                            },
+                            error: function(xhr){
+                                layer.close(loading2);
+                                var msg = RH_LANG.request_fail;
+                                try{ var p = JSON.parse(xhr.responseText); if(p && p.msg) msg = p.msg; }catch(e){}
+                                layer.alert(msg, {icon:2});
                             }
                         });
                     });

@@ -4,7 +4,7 @@
 
     <form class="layui-form layui-form-pane" method="post" action="" id="movementTable">
         <input id="user_id" name="user_id" type="hidden" value="{$info.user_id}">
-        <input type="hidden" name="__token__" value="{:token()}" />
+        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
         <div class="layui-form-item">
             <label class="layui-form-label">{:lang('access')}：</label>
             <div class="layui-input-block  ">

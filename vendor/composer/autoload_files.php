@@ -16,6 +16,6 @@ return array(
     'a1105708a18b76903365ca1c4aa61b02' => $vendorDir . '/symfony/translation/Resources/functions.php',
     '1cfd2761b63b0a29ed23657ea394cb2d' => $vendorDir . '/topthink/think-captcha/src/helper.php',
     'cc56288302d9df745d97c934d6a6e5f0' => $vendorDir . '/topthink/think-queue/src/common.php',
-    'a653ff0ef0986b779d8cbaaec55bcbe5' => $baseDir . '/app/common.php',
-    '6acb9e406c6163826822421cbef63614' => $baseDir . '/extend/upyun/vendor/autoload.php',
+    '79a427a52db12cee4f250501dfa98ea8' => $baseDir . '/app/common.php',
+    'fe4b9ee1d986319ce2a81b020b158b23' => $baseDir . '/extend/upyun/vendor/autoload.php',
 );

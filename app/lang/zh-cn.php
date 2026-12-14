@@ -1722,7 +1722,7 @@ https://www.baidu.com/123.jpg
     'admin/system/configseo/tip_des' => '提示信息',
     'admin/system/configseo/title' => 'SEO参数配置',
     'admin/system/configaiseo/title' => 'AI SEO 配置',
-    'admin/system/configaiseo/tip' => '开启后可在视频/文章详情保存时自动生成 SEO（需配置 API Key）。命令行批量：php bin/think seo:generate --mid 1 --limit 100',
+    'admin/system/configaiseo/tip' => '开启后可在视频/文章详情保存时自动生成 SEO（需配置 API Key）。命令行批量：php vendor/bin/think seo:generate --mid 1 --limit 100',
     'admin/system/configaiseo/ueditor_note' => '以下「服务商 / 模型 / API 地址 / API Key」同步用于后台 UEditorPlus 富文本编辑器的 AI 工具栏。',
     'admin/system/configaiseo/enabled' => '启用 AI 生成',
     'admin/system/configaiseo/auto_generate' => '保存时自动生成',

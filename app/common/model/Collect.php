@@ -587,6 +587,12 @@ class Collect extends Base {
             mac_echo('[' . __FUNCTION__ . '] ' . lang('model/collect/data_tip1', [$data['page']['page'],$data['page']['pagecount'],$data['page']['url']]));
         }
 
+        // 倒序采集（仅“采集所有”）：末页→首页；其余场景保持正向 首页→末页
+        $reverseAll = empty($param['h']) && empty($param['rday'])
+            && ($param['ac'] ?? '') !== 'cjsel' && ($param['ac'] ?? '') !== 'cjday';
+        $page_now = intval($data['page']['page']);
+        $pagecount = intval($data['page']['pagecount']);
+
         $config = config('maccms.collect');
         $config = $config['vod'];
         $config_sync_pic = $param['sync_pic_opt'] > 0 ? $param['sync_pic_opt'] : $config['pic'];
@@ -648,7 +654,8 @@ class Collect extends Base {
                     $v['vod_time'] = (int)$v['vod_time_update'];
                 }
                 $v['vod_status'] = intval($config['status']);
-                $v['vod_lock'] = intval($v['vod_lock']);
+                // 入库不继承上游 vod_lock：统一置 0，避免上游自带的采集保护锁被带入本地库（前台门槛仍由等级/会员组/分类权限控制）
+                $v['vod_lock'] = 0;
                 if(!empty($v['vod_status'])) {
                     $v['vod_status'] = intval($v['vod_status']);
                 }
@@ -1184,8 +1191,9 @@ class Collect extends Base {
         $key = $GLOBALS['config']['app']['cache_flag']. '_'.'collect_break_vod';
         if(ENTRANCE=='api'){
             Cache::delete($key);
-            if ($data['page']['page'] < $data['page']['pagecount']) {
-                $param['page'] = intval($data['page']['page']) + 1;
+            $has_next = $reverseAll ? ($page_now > 1) : ($page_now < $pagecount);
+            if ($has_next) {
+                $param['page'] = $reverseAll ? $page_now - 1 : $page_now + 1;
                 $res = $this->vod($param);
                 if($res['code']>1){
                     $msg = isset($res['msg']) ? $res['msg'] : '';
@@ -1220,7 +1228,8 @@ class Collect extends Base {
 
                 mac_jump($url, $GLOBALS['config']['app']['collect_timespan']);
             } else {
-                if ($data['page']['page'] >= $data['page']['pagecount']) {
+                $is_done = $reverseAll ? ($page_now <= 1) : ($page_now >= $pagecount);
+                if ($is_done) {
                     Cache::delete($key);
                     $this->collectCacheClear();
                     mac_echo(lang('model/collect/is_over'));
@@ -1229,7 +1238,7 @@ class Collect extends Base {
                     $url = url('api') . '?' . http_build_query($param);
                     mac_jump($url, $GLOBALS['config']['app']['collect_timespan']);
                 } else {
-                    $param['page'] = intval($data['page']['page']) + 1;
+                    $param['page'] = $reverseAll ? $page_now - 1 : $page_now + 1;
                     $url = url('api') . '?' . http_build_query($param);
                     mac_jump($url, $GLOBALS['config']['app']['collect_timespan'] );
                 }

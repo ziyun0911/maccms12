@@ -16,7 +16,7 @@ function macLang(key, fallback) {
     return (d && d[key]) ? d[key] : fallback;
 }
 
-layui.define(['element', 'form'], function (exports) {
+layui.use(['element', 'form'], function () {
     var $ = layui.jquery, element = layui.element, layer = layui.layer, form = layui.form;
 
     (function () {
@@ -24,32 +24,128 @@ layui.define(['element', 'form'], function (exports) {
         var t = (typeof window.__MAC_ADMIN_CSRF__ === 'string' && window.__MAC_ADMIN_CSRF__)
             ? window.__MAC_ADMIN_CSRF__
             : (meta && meta.getAttribute('content')) ? meta.getAttribute('content') : '';
-        if (!t) {
-            return;
+
+        // 同步页面上保存的 CSRF 令牌（后端续期后可能返回新令牌）
+        function syncToken(next) {
+            if (next) {
+                window.__MAC_ADMIN_CSRF__ = next;
+                if (meta) {
+                    meta.setAttribute('content', next);
+                }
+                $('form[method="post"]').find('input[name="__token__"]').val(next);
+            }
+            return window.__MAC_ADMIN_CSRF__ || '';
         }
-        window.__MAC_ADMIN_CSRF__ = t;
+
+        if (t) {
+            syncToken(t);
+        }
         $.ajaxSetup({
             beforeSend: function (xhr, settings) {
+                // 注意：单请求自带的 beforeSend 会覆盖这里，因此请求头统一放到
+                // 下方不可被覆盖的全局 ajaxSend 事件注入；这里只负责合并 body 令牌。
                 if (settings.crossDomain) {
                     return;
                 }
                 var type = (settings.type || 'GET').toUpperCase();
                 if (type === 'POST' || type === 'PUT' || type === 'PATCH' || type === 'DELETE') {
-                    xhr.setRequestHeader('X-CSRF-Token', t);
+                    if (settings.data && typeof settings.data === 'object' && !(settings.data instanceof FormData)) {
+                        if (!('__token__' in settings.data)) {
+                            settings.data.__token__ = syncToken();
+                        }
+                    }
                 }
             }
         });
+        // 全局 ajaxSend 不可被单请求 beforeSend 覆盖：所有同源非安全方法统一带令牌头，
+        // 避免个别 $.ajax 覆盖 beforeSend 后丢失 X-CSRF-Token。
+        $(document).on('ajaxSend', function (evt, xhr, options) {
+            if (!options || options.crossDomain) {
+                return;
+            }
+            var type = (options.type || 'GET').toUpperCase();
+            if (type === 'POST' || type === 'PUT' || type === 'PATCH' || type === 'DELETE') {
+                var tok = syncToken();
+                if (tok && xhr && xhr.setRequestHeader) {
+                    try { xhr.setRequestHeader('X-CSRF-Token', tok); } catch (e) {}
+                }
+            }
+        });
+        // 后端续期返回新令牌时，更新页面保存值
+        $(document).on('ajaxComplete', function (evt, xhr) {
+            var fresh = null;
+            try {
+                var res = xhr.responseJSON;
+                if (res && res.data && res.data.__token__) {
+                    fresh = res.data.__token__;
+                }
+            } catch (e) {}
+            if (fresh) {
+                syncToken(String(fresh));
+            }
+        });
+
+        // 原生 fetch 兜底：与 ajaxSetup 对齐，为同源非安全方法补 X-CSRF-Token；
+        // 跨域（如外部 AI 服务）不附带后台令牌。
+        (function () {
+            var origFetch = window.fetch;
+            if (typeof origFetch !== 'function') {
+                return;
+            }
+            function sameOrigin(url) {
+                try {
+                    var a = new URL(url, location.href);
+                    return a.origin === location.origin;
+                } catch (e) {
+                    return false;
+                }
+            }
+            window.fetch = function (input, init) {
+                init = init || {};
+                var url = typeof input === 'string' ? input : (input && input.url) || '';
+                var method = String(init.method || 'GET').toUpperCase();
+                if (sameOrigin(url) && ['POST', 'PUT', 'PATCH', 'DELETE'].indexOf(method) !== -1) {
+                    var token = syncToken();
+                    if (token) {
+                        var headers = new Headers(init.headers || {});
+                        if (!headers.has('X-CSRF-Token')) {
+                            headers.set('X-CSRF-Token', token);
+                        }
+                        init.headers = headers;
+                    }
+                    if (init.body instanceof FormData && !init.body.has('__token__')) {
+                        init.body.append('__token__', syncToken());
+                    }
+                }
+                return origFetch.call(this, input, init);
+            };
+        })();
         $(function () {
-            var f = $('#pageListForm');
-            if (!f.length) {
-                return;
-            }
-            var inp = f.find('input[name="__token__"]');
+            // 为页面上所有 POST 原生表单补 CSRF 令牌：
+            // 已有隐藏域则回填当前令牌，否则追加一个隐藏域。AJAX 请求由上面的
+            // ajaxSetup 统一带 X-CSRF-Token 头，此处只覆盖原生表单提交。
+            $('form[method="post"]').each(function () {
+                var $f = $(this);
+                var inp = $f.find('input[name="__token__"]');
+                if (inp.length) {
+                    inp.val(t);
+                    return;
+                }
+                $f.append($('<input/>', { type: 'hidden', name: '__token__', value: t }));
+            });
+        });
+        // 提交前兜底：覆盖就绪后才动态注入的弹窗表单，确保原生提交也带上令牌。
+        $(document).on('submit', 'form[method="post"]', function () {
+            var $f = $(this);
+            var inp = $f.find('input[name="__token__"]');
+            var cur = syncToken();
             if (inp.length) {
-                inp.val(t);
+                inp.val(cur);
                 return;
             }
-            f.append($('<input/>', { type: 'hidden', name: '__token__', value: t }));
+            if (cur) {
+                $f.append($('<input/>', { type: 'hidden', name: '__token__', value: cur }));
+            }
         });
     })();
 
@@ -615,7 +711,6 @@ layui.define(['element', 'form'], function (exports) {
     });
 
 
-    exports('global', {});
 });
 
 function onSelectResult(input, obj) {

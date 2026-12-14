@@ -78,6 +78,13 @@ class Collect extends Base
     {
         $param = input();
         $res = (new \app\common\model\Collect())->vod($param);
+        // 测试成功后轮换一次性 CSRF 令牌并回写，避免后续“保存”携带过期令牌被 403 拦截
+        if (is_array($res)) {
+            if (!isset($res['data']) || !is_array($res['data'])) {
+                $res['data'] = [];
+            }
+            $res['data']['__token__'] = token('__token__');
+        }
         return json($res);
     }
 
@@ -85,10 +92,8 @@ class Collect extends Base
     {
         if (Request()->isPost()) {
             $param = input('post.');
-            $validate = validate('app\\common\\validate\\Token', [], false, false);
-            if(!$validate->check($param)){
-                return $this->error($validate->getError());
-            }
+            // CSRF 已在 Base 构造函数由 AdminCsrf 中间件强制校验通过，这里不再做二次令牌校验，
+            // 避免中间件轮换令牌后控制器再校验旧令牌导致“请不要重复提交表单”误拒。
             $res = (new \app\common\model\Collect())->saveData($param);
             if ($res['code'] > 1) {
                 return $this->error($res['msg']);
@@ -323,6 +328,7 @@ class Collect extends Base
             if($res===false){
                 return $this->error(lang('save_err'));
             }
+            $data['__token__'] = mac_admin_csrf_token();
             return $this->success(lang('save_ok'),null, $data);
         }
         return $this->error(lang('param_err'));
@@ -388,9 +394,47 @@ class Collect extends Base
             return $this->fetch('admin@collect/vod');
         }
         $page_now = isset($param['page']) && strlen($param['page']) > 0 ? (int)$param['page'] : 1;
+        $reverse = $this->isReverseCollectAll($param);
+
+        // 倒序采集（仅“采集所有”）：首站先探测总页数，再从末页开始落库，逐步回退到首页
+        if ($reverse && $page_now <= 1) {
+            $pagecount = (int)$res['page']['pagecount'];
+            if ($pagecount > 1) {
+                $param['page'] = $pagecount;
+                if (ENTRANCE == 'api') {
+                    $model = new \app\common\model\Collect();
+                    $res = $model->vod($param);
+                    if ($res['code'] > 1) {
+                        $msg = isset($res['msg']) ? $res['msg'] : '';
+                        throw new \RuntimeException($msg);
+                    }
+                    $model->vod_data($param, $res);
+                    return;
+                }
+                $url = url('api') . '?' . http_build_query($param);
+                $sec = !empty($GLOBALS['config']['app']['collect_timespan']) ? $GLOBALS['config']['app']['collect_timespan'] : 3;
+                mac_jump($url, $sec);
+                return;
+            }
+        }
+
         mac_echo('<title>' . $page_now . '/' . (int)$res['page']['pagecount'] . ' collecting..</title>');
         mac_echo('<style type="text/css">body{font-size:12px;color: #333333;line-height:21px;}span{font-weight:bold;color:#FF0000}</style>');
         (new \app\common\model\Collect())->vod_data($param,$res );
+    }
+
+    /**
+     * 是否为“采集所有”的倒序采集：无 h/rday 时间范围，且非勾选采集(cjsel)/当天本周(cjday)
+     */
+    private function isReverseCollectAll($param): bool
+    {
+        $h = trim((string)($param['h'] ?? ''));
+        $rday = trim((string)($param['rday'] ?? ''));
+        if ($h === '' && $rday !== '') {
+            $h = $rday;
+        }
+        $ac = (string)($param['ac'] ?? '');
+        return $h === '' && $ac !== 'cjsel' && $ac !== 'cjday';
     }
 
     public function art($param = [])

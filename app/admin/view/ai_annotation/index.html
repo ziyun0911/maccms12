@@ -1,7 +1,7 @@
 {include file="../../../app/admin/view/public/head" /}
 
 <div class="page-container p10">
-    <input type="hidden" name="__token__" value="{:token()}" />
+    <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
     <div class="my-toolbar-box" style="margin-bottom:15px;">
         <div class="mb10">
             <button class="layui-btn" id="btn-generate">{:lang('admin/aiannotation/generate')}</button>
@@ -80,7 +80,15 @@ layui.use(['layer', 'laypage'], function () {
     var layer = layui.layer;
     var laypage = layui.laypage;
     var $ = layui.jquery;
-    var token = $('input[name="__token__"]').val() || '';
+    function getToken() {
+        var meta = document.querySelector('meta[name="mac-admin-csrf"]');
+        var metaToken = meta ? meta.getAttribute('content') : '';
+        if (metaToken) {
+            $('input[name="__token__"]').val(metaToken);
+            return metaToken;
+        }
+        return $('input[name="__token__"]').val() || '';
+    }
 
     laypage.render({
         elem: 'pager',
@@ -109,12 +117,12 @@ layui.use(['layer', 'laypage'], function () {
 
     $('#btn-generate').on('click', function () {
         layer.msg("{:lang('wait_submit')}", {time: 300000});
-        post("{:url('ai_annotation/generate')}", {__token__: token, mid: {$mid}}, 'ok');
+        post("{:url('ai_annotation/generate')}", {__token__: getToken(), mid: {$mid}}, 'ok');
     });
 
     $('.j-adopt').on('click', function () {
         post("{:url('ai_annotation/adopt')}", {
-            __token__: token,
+            __token__: getToken(),
             mid: $(this).data('mid'),
             content_id: $(this).data('id')
         }, 'ok');
@@ -122,7 +130,7 @@ layui.use(['layer', 'laypage'], function () {
 
     $('.j-reject').on('click', function () {
         post("{:url('ai_annotation/reject')}", {
-            __token__: token,
+            __token__: getToken(),
             mid: $(this).data('mid'),
             content_id: $(this).data('id')
         }, 'ok');
@@ -131,7 +139,7 @@ layui.use(['layer', 'laypage'], function () {
     $('.j-regen').on('click', function () {
         layer.msg("{:lang('wait_submit')}", {time: 300000});
         post("{:url('ai_annotation/generate')}", {
-            __token__: token,
+            __token__: getToken(),
             mid: $(this).data('mid'),
             'ids[]': $(this).data('id')
         }, 'ok');

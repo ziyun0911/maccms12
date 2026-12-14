@@ -1691,7 +1691,7 @@ return array (
     'admin/system/configaiseo/template_inject_tip' => 'Если включено, подставляет maccms.page_detail_title, page_detail_keywords и page_detail_description на страницах деталей видео и статей',
     'admin/system/configaiseo/timeout' => 'Тайм-аут (секунды)',
     'admin/system/configaiseo/timeout_tip' => 'Тайм-аут на один запрос, минимум 5 секунд',
-    'admin/system/configaiseo/tip' => 'Если включено, SEO можно генерировать при сохранении видео или статьи (нужен ключ API). Пакетный режим в CLI: php bin/think seo:generate --mid 1 --limit 100',
+    'admin/system/configaiseo/tip' => 'Если включено, SEO можно генерировать при сохранении видео или статьи (нужен ключ API). Пакетный режим в CLI: php vendor/bin/think seo:generate --mid 1 --limit 100',
     'admin/system/configaiseo/title' => 'Настройки AI SEO',
     'admin/system/configaiseo/ueditor_note' => 'Те же провайдер, модель, базовый URL и ключ API использует UEditorPlus AI в редакторе админ-панели.',
     'admin/system/configanalytics' => 'Настройки аналитики',

@@ -1695,7 +1695,7 @@ return array (
     'admin/system/configaiseo/template_inject_tip' => 'When enabled, injects maccms.page_detail_title, page_detail_keywords, page_detail_description on video/article detail pages',
     'admin/system/configaiseo/timeout' => 'Timeout (seconds)',
     'admin/system/configaiseo/timeout_tip' => 'Per request timeout, minimum 5 seconds',
-    'admin/system/configaiseo/tip' => 'When enabled, SEO can be generated on video/article save (API key required). CLI batch: php bin/think seo:generate --mid 1 --limit 100',
+    'admin/system/configaiseo/tip' => 'When enabled, SEO can be generated on video/article save (API key required). CLI batch: php vendor/bin/think seo:generate --mid 1 --limit 100',
     'admin/system/configaiseo/title' => 'AI SEO Configuration',
     'admin/system/configaiseo/ueditor_note' => 'The same provider, model, API base URL and API key are used by UEditorPlus AI in the admin rich-text editor.',
     'admin/system/configanalytics' => 'Analytics Settings',

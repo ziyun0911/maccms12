@@ -1703,7 +1703,7 @@ return array (
     'admin/system/configaiseo/template_inject_tip' => '開啟後向模板注入 maccms.page_detail_title / page_detail_keywords / page_detail_description（影片/文章詳情頁）',
     'admin/system/configaiseo/timeout' => '逾時(秒)',
     'admin/system/configaiseo/timeout_tip' => '單次請求逾時，最小 5 秒',
-    'admin/system/configaiseo/tip' => '開啟後可在影片/文章詳情儲存時自動產生 SEO（需設定 API Key）。命令列批次：php bin/think seo:generate --mid 1 --limit 100',
+    'admin/system/configaiseo/tip' => '開啟後可在影片/文章詳情儲存時自動產生 SEO（需設定 API Key）。命令列批次：php vendor/bin/think seo:generate --mid 1 --limit 100',
     'admin/system/configaiseo/title' => 'AI SEO 配置',
     'admin/system/configaiseo/ueditor_note' => '以下「服務商／模型／API 地址／API Key」與後臺 UEditorPlus 編輯器 AI 工具欄共用。',
     'admin/system/configanalytics' => '行為分析設定',

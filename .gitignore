@@ -6,6 +6,9 @@
 
 # 本地覆盖配置
 .user.ini
+.env
+.env.local
+.env.*.local
 *.log
 
 # 编辑器与系统垃圾
@@ -97,3 +100,13 @@ app/install/sql/initdata -*.sql
 /template/**/*.draft.*
 /template/**/*.newtmp
 /template/**/*.tmp
+
+# 插件本地持久化配置（含本机 ws 地址/端口/内网 Register，随环境变化）
+/addons/socialws/config.values.php
+
+# ArtPlayer 改造前本地备份、static 运行期产物（2026-12-12/14）
+/static/player/_backup_*
+/static/runtime/
+
+# 影片数据清洗/解锁前的本机 CSV 备份（含真实站点数据，不入库）
+/vod_*_backup_*.csv

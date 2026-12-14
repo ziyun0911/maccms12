@@ -1,9 +1,13 @@
 <?php
 
 return array (
-  'autoload' => false,
+  'autoload' => true,
   'hooks' => 
   array (
+    'social_broadcast' => 
+    array (
+      0 => 'socialws',
+    ),
   ),
   'route' => 
   array (

@@ -104,6 +104,7 @@ class Vod extends Base
             unset($v);
 
             mac_append_type_is_vip_exclusive_for_rows($list);
+        mac_append_vod_card_type($list);
         }
         return json([
             'code' => 1,
@@ -369,6 +370,7 @@ class Vod extends Base
         }
         unset($v);
         mac_append_type_is_vip_exclusive_for_rows($list);
+        mac_append_vod_card_type($list);
 
         return json([
             'code' => 1,
@@ -418,6 +420,7 @@ class Vod extends Base
         }
         unset($v);
         mac_append_type_is_vip_exclusive_for_rows($list);
+        mac_append_vod_card_type($list);
 
         return json([
             'code' => 1,
@@ -487,6 +490,7 @@ class Vod extends Base
         }
         unset($v);
         mac_append_type_is_vip_exclusive_for_rows($list);
+        mac_append_vod_card_type($list);
 
         $todayWhere = [];
         $todayWhere['vod_status'] = ['eq', 1];
@@ -600,6 +604,7 @@ class Vod extends Base
         }
         unset($v);
         mac_append_type_is_vip_exclusive_for_rows($list);
+        mac_append_vod_card_type($list);
 
         return json([
             'code' => 1,

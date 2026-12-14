@@ -66,6 +66,15 @@ class AdminCsrf
             || ($legacy !== '' && $token !== '' && hash_equals($legacy, $token));
 
         if ($valid) {
+            // 令牌保持为会话内稳定值：成功后不再轮换，避免前端（原生表单 / 弹窗注入 / 多标签页）
+            // 仍持有轮换前的旧令牌而被二次拒绝。会话有效期由 PHP Session 自身控制。
+            $this->attachFreshToken($request);
+            return null;
+        }
+
+        // 未登录动作（登录/登出等）不做 CSRF 拦截，避免会话未建立时令牌无法引导；
+        // 此类动作本身已由模型层的账号密码校验与权限控制保护。
+        if ($this->isPublicAction($route)) {
             return null;
         }
 
@@ -94,9 +103,23 @@ class AdminCsrf
         return Response::create(lang('token_err'), 'html', $status);
     }
 
+    /**
+     * 把当前稳定令牌挂到请求对象上，控制器在构造函数之后读取即可
+     * 随回包返回当前令牌，便于前端保持一致。
+     */
+    protected function attachFreshToken(Request $request): void
+    {
+        $fresh = function_exists('mac_admin_csrf_token')
+            ? (string)mac_admin_csrf_token()
+            : (string)Session::get('admin_csrf');
+        if ($fresh !== '') {
+            $request->__macFreshCsrf = $fresh;
+        }
+    }
+
     protected function isExempt(string $route, array $app): bool
     {
-        $hard = ['upload/ueditor', 'upload/ueditorai', 'upload/ueditor_ai', 'assistant/chat'];
+        $hard = ['upload/ueditor', 'upload/ueditorai', 'upload/ueditor_ai', 'assistant/chat', 'index/select'];
         foreach ($hard as $rule) {
             if ($this->matchRule($route, $rule)) {
                 return true;
@@ -127,5 +150,15 @@ class AdminCsrf
 
         $prefix = substr($rule, 0, -1);
         return strpos($route, $prefix) === 0;
+    }
+
+    /**
+     * 未登录即可访问的动作：登录页本身不携带已建立会话的稳定令牌，
+     * 不纳入 CSRF 强制校验；其余后台动作仍由构造函数登录校验保护。
+     */
+    protected function isPublicAction(string $route): bool
+    {
+        $public = ['index/login'];
+        return in_array($route, $public, true);
     }
 }

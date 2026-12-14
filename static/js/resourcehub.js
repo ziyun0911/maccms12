@@ -3,9 +3,44 @@
     if(!$ || !layer){ console.error('ResourceHub: layui.jquery or layui.layer not ready'); return; }
     if(typeof RH_LANG === 'undefined') RH_LANG = {};
 
-    function rhAjaxError(loading){
+    function rhCsrfToken(){
+        if(typeof window.__MAC_ADMIN_CSRF__ === 'string' && window.__MAC_ADMIN_CSRF__){
+            return window.__MAC_ADMIN_CSRF__;
+        }
+        var meta = document.querySelector('meta[name="mac-admin-csrf"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    // 兜底：为未走全局 ajaxSetup 的请求补上 CSRF 令牌头
+    $(document).on('ajaxSend', function(evt, xhr, settings){
+        var type = (settings.type || 'GET').toUpperCase();
+        if(settings.crossDomain || (type !== 'POST' && type !== 'PUT' && type !== 'PATCH' && type !== 'DELETE')){
+            return;
+        }
+        var token = rhCsrfToken();
+        if(token){
+            xhr.setRequestHeader('X-CSRF-Token', token);
+        }
+    });
+
+    // 表单体令牌：与兜底请求头双保险，避免自定义头被剥离后请求无令牌被 403 拒绝
+    function rhTokenData(data){
+        data = data || {};
+        var token = rhCsrfToken();
+        if(token){ data.__token__ = token; }
+        return data;
+    }
+
+    function rhAjaxError(loading, xhr){
         if(loading) layer.close(loading);
-        layer.msg(RH_LANG.request_fail || 'Request failed, please try again', {icon:2});
+        var msg = RH_LANG.request_fail || 'Request failed, please try again';
+        try{
+            if(xhr && xhr.responseText){
+                var parsed = JSON.parse(xhr.responseText);
+                if(parsed && parsed.msg){ msg = parsed.msg; }
+            }
+        }catch(e){}
+        layer.msg(msg, {icon:2});
     }
 
     $(document).on('click', '.btn-check', function(){
@@ -13,7 +48,7 @@
         var url = btn.data('url');
         var statusId = btn.data('status-id');
         btn.prop('disabled', true).text(RH_LANG.checking || 'Checking...');
-        $.post(RH_URLS.check, {url: url}, function(res){
+        $.post(RH_URLS.check, rhTokenData({url: url}), function(res){
             btn.prop('disabled', false).text(RH_LANG.btn_check || 'Check');
             if(res.code == 1){
                 $('#'+statusId).removeClass('unknown offline').addClass('online');
@@ -22,10 +57,10 @@
                 $('#'+statusId).removeClass('unknown online').addClass('offline');
                 layer.msg(res.msg, {icon:2});
             }
-        }, 'json').fail(function(){
+        }, 'json').fail(function(xhr){
             btn.prop('disabled', false).text(RH_LANG.btn_check || 'Check');
             $('#'+statusId).removeClass('unknown online').addClass('offline');
-            rhAjaxError();
+            rhAjaxError(null, xhr);
         });
     });
 
@@ -45,6 +80,10 @@
         });
 
         var form = $('<form>', {method:'POST', action: RH_URLS.quickCollect});
+        var csrfToken = rhCsrfToken();
+        if(csrfToken){
+            form.append($('<input>', {type:'hidden', name:'__token__', value: csrfToken}));
+        }
         form.append($('<input>', {type:'hidden', name:'url', value: url}));
         form.append($('<input>', {type:'hidden', name:'type', value: type}));
         form.append($('<input>', {type:'hidden', name:'mid', value: mid}));
@@ -80,20 +119,20 @@
                         if(names.length == 0){ layer.msg(RH_LANG.select_at_least_one||'Please select at least one'); return; }
                         btnSync.prop('disabled', true);
                         var loadingSync = layer.load(1);
-                        $.post(RH_URLS.syncTypes, {type_names: names, pid:0}, function(r){
+                        $.post(RH_URLS.syncTypes, rhTokenData({type_names: names, pid:0}), function(r){
                             layer.close(loadingSync);
                             btnSync.prop('disabled', false);
                             layer.msg(r.msg, {icon: r.code==1?1:2});
                             if(r.code==1){
                                 var loadingBind = layer.load(1);
-                                $.post(RH_URLS.autoBind, {url:url, type:type}, function(r2){
+                                $.post(RH_URLS.autoBind, rhTokenData({url:url, type:type}), function(r2){
                                     layer.close(loadingBind);
                                     if(r2.code==1) layer.msg(r2.msg, {icon:1});
-                                }, 'json').fail(function(){ rhAjaxError(loadingBind); });
+                                }, 'json').fail(function(xhr){ rhAjaxError(loadingBind, xhr); });
                             }
-                        }, 'json').fail(function(){
+                        }, 'json').fail(function(xhr){
                             btnSync.prop('disabled', false);
-                            rhAjaxError(loadingSync);
+                            rhAjaxError(loadingSync, xhr);
                         });
                     });
                 }
@@ -107,12 +146,12 @@
         layer.confirm(RH_LANG.confirm_auto_config||'Auto-bind categories and add player config, continue?', function(idx){
             layer.close(idx);
             var loading = layer.load(1, {content: RH_LANG.processing || 'Processing...', shade: 0.3});
-            $.post(RH_URLS.autoBind, {url:url, type:type}, function(res1){
-                $.post(RH_URLS.autoPlayer, {url:url, type:type}, function(res2){
+            $.post(RH_URLS.autoBind, rhTokenData({url:url, type:type}), function(res1){
+                $.post(RH_URLS.autoPlayer, rhTokenData({url:url, type:type}), function(res2){
                     layer.close(loading);
                     layer.alert(res1.msg + '<br>' + res2.msg, {icon:1, title: RH_LANG.auto_config_result||'Auto Config Result'});
-                }, 'json').fail(function(){ rhAjaxError(loading); });
-            }, 'json').fail(function(){ rhAjaxError(loading); });
+                }, 'json').fail(function(xhr){ rhAjaxError(loading, xhr); });
+            }, 'json').fail(function(xhr){ rhAjaxError(loading, xhr); });
         });
     });
 
@@ -121,13 +160,13 @@
         var d = {url: btn.data('url'), type: btn.data('type'), mid: btn.data('mid'), name: btn.data('name')};
         btn.prop('disabled', true);
         var loading = layer.load(1);
-        $.post(RH_URLS.addToCollect, d, function(res){
+        $.post(RH_URLS.addToCollect, rhTokenData(d), function(res){
             layer.close(loading);
             btn.prop('disabled', false);
             layer.msg(res.msg, {icon: res.code==1?1:2});
-        }, 'json').fail(function(){
+        }, 'json').fail(function(xhr){
             btn.prop('disabled', false);
-            rhAjaxError(loading);
+            rhAjaxError(loading, xhr);
         });
     });
 
@@ -142,7 +181,7 @@
                     var hours = layero.find('#timming_hours').val();
                     btnAdd.prop('disabled', true);
                     var loading = layer.load(1);
-                    $.post(RH_URLS.addTimming, {url:url, type:type, mid:mid, name:name, hours:hours}, function(res){
+                    $.post(RH_URLS.addTimming, rhTokenData({url:url, type:type, mid:mid, name:name, hours:hours}), function(res){
                         layer.close(loading);
                         btnAdd.prop('disabled', false);
                         if(res.code==1){
@@ -151,9 +190,9 @@
                         } else {
                             layer.msg(res.msg, {icon:2});
                         }
-                    }, 'json').fail(function(){
+                    }, 'json').fail(function(xhr){
                         btnAdd.prop('disabled', false);
-                        rhAjaxError(loading);
+                        rhAjaxError(loading, xhr);
                     });
                 });
             }
@@ -171,7 +210,7 @@
                     if(!d.name || !d.url){ layer.msg(RH_LANG.fill_complete||'Please fill in all fields'); return; }
                     btnAdd.prop('disabled', true);
                     var loading = layer.load(1);
-                    $.post(RH_URLS.addCustomSite, d, function(res){
+                    $.post(RH_URLS.addCustomSite, rhTokenData(d), function(res){
                         layer.close(loading);
                         layer.msg(res.msg, {icon: res.code==1?1:2});
                         if(res.code==1){
@@ -179,9 +218,9 @@
                         } else {
                             btnAdd.prop('disabled', false);
                         }
-                    }, 'json').fail(function(){
+                    }, 'json').fail(function(xhr){
                         btnAdd.prop('disabled', false);
-                        rhAjaxError(loading);
+                        rhAjaxError(loading, xhr);
                     });
                 });
             }
@@ -193,11 +232,11 @@
         layer.confirm(RH_LANG.confirm_delete||'Are you sure?', function(idx){
             layer.close(idx);
             var loading = layer.load(1);
-            $.post(RH_URLS.delCustomSite, {index: index}, function(res){
+            $.post(RH_URLS.delCustomSite, rhTokenData({index: index}), function(res){
                 layer.close(loading);
                 layer.msg(res.msg, {icon: res.code==1?1:2});
                 if(res.code==1) setTimeout(function(){ location.reload(); }, 1000);
-            }, 'json').fail(function(){ rhAjaxError(loading); });
+            }, 'json').fail(function(xhr){ rhAjaxError(loading, xhr); });
         });
     });
 });

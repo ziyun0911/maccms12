@@ -16,7 +16,7 @@
     </div>
     {else/}
     <form class="layui-form layui-form-pane" method="post" action="">
-        <input type="hidden" name="__token__" value="{:token()}" />
+        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
         <input name="name" type="hidden" value="{$info.name|mac_filter_xss}">
 
         {foreach $config as $item}

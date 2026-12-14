@@ -31,7 +31,9 @@ class Actor extends Base
         $offset = isset($param['offset']) ? (int)$param['offset'] : 0;
         $limit = isset($param['limit']) ? (int)$param['limit'] : 20;
         $where = [];
-        $where['actor_status'] = ['in', [0, 1]];
+        // 默认只出启用(1)的演员；如需取回待审数据可显式传 status=0
+        $status = isset($param['status']) ? (int) $param['status'] : 1;
+        $where['actor_status'] = ['eq', $status];
 
         if (isset($param['type_id']) && (int)$param['type_id'] > 0) {
             $where['type_id'] = (int)$param['type_id'];

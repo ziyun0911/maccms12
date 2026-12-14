@@ -127,7 +127,19 @@ class ContentQuality extends Base
     private function checkAjaxToken($param)
     {
         $token = isset($param['__token__']) ? (string)$param['__token__'] : '';
-        $sess = (string)\think\facade\Session::get('__token__');
-        return $token !== '' && $sess !== '' && hash_equals($sess, $token);
+        if ($token === '') {
+            $token = (string)\think\facade\Request::header('X-CSRF-Token', '');
+        }
+        if ($token === '') {
+            return false;
+        }
+        $stable = (string)\think\facade\Session::get('admin_csrf');
+        $legacy = (string)\think\facade\Session::get('__token__');
+        $ok = ($stable !== '' && hash_equals($stable, $token))
+            || ($legacy !== '' && hash_equals($legacy, $token));
+        if ($ok && $legacy !== '' && hash_equals($legacy, $token)) {
+            \think\facade\Session::delete('__token__');
+        }
+        return $ok;
     }
 }

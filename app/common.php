@@ -3661,6 +3661,28 @@ function mac_append_type_is_vip_exclusive_for_rows(&$list)
     unset($row);
 }
 
+/**
+ * 为卡片行补齐本地子分类信息（type 与 class_badge=type_name），供右上角标展示
+ */
+function mac_append_vod_card_type(&$list)
+{
+    if ($list instanceof \think\Collection) {
+        $list = $list->toArray();
+    }
+    if (!is_array($list) || empty($list)) {
+        return;
+    }
+    $typeList = (new \app\common\model\Type())->getCache('type_list');
+    foreach ($list as &$row) {
+        $tid = intval($row['type_id'] ?? 0);
+        if ($tid > 0 && !empty($typeList[$tid]['type_name'])) {
+            $row['type'] = $typeList[$tid];
+            $row['class_badge'] = trim((string)$typeList[$tid]['type_name']);
+        }
+    }
+    unset($row);
+}
+
 function mac_content_read_points_amount($pre, array $info)
 {
     $pre = strtolower((string)$pre);

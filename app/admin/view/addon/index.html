@@ -56,7 +56,7 @@
     </div>
 
 {include file="../../../app/admin/view/public/foot" /}
-<input type="hidden" id="addon_csrf" value="{:token()}" />
+<input type="hidden" id="addon_csrf" value="{:mac_admin_csrf_token()}" />
 <input type="hidden" id="addon_cloud_enabled" value="{$addon_cloud_enabled|default='0'}" />
 
 <script type="text/javascript">
@@ -64,6 +64,12 @@
     var listMode = 'local';
     var cloudMock = 0;
     function addonToken() {
+        var meta = document.querySelector('meta[name="mac-admin-csrf"]');
+        var metaToken = meta ? meta.getAttribute('content') : '';
+        if (metaToken) {
+            $('#addon_csrf').val(metaToken);
+            return metaToken;
+        }
         return $('#addon_csrf').val() || '';
     }
     function escHtml(s) {

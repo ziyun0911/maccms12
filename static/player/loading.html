@@ -24,6 +24,14 @@
 		border-radius: 50%;
 		animation: mac-spin 0.9s linear infinite;
 	}
+	/* 悬浮小窗等窄画面：转圈按尺寸缩小，避免顶满整块画面；底色也调淡一点 */
+	@media (max-width: 260px) {
+		html, body { background: rgba(0, 0, 0, 0.42); }
+		.mac-loading-spinner { width: 22px; height: 22px; border-width: 2px; }
+	}
+	@media (max-width: 180px) {
+		.mac-loading-spinner { width: 18px; height: 18px; }
+	}
 	@keyframes mac-spin {
 		to { transform: rotate(360deg); }
 	}

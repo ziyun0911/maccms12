@@ -22,7 +22,9 @@
         "topthink/think-filesystem": "^3.0",
         "topthink/think-helper": "^3.0",
         "topthink/think-queue": "^3.0",
-        "topthink/think-trace": "^1.0"
+        "topthink/think-trace": "^1.0",
+        "workerman/workerman": "^4.1",
+        "workerman/gateway-worker": "^3.1"
     },
     "suggest": {
         "workerman/workerman": "常驻 WebSocket 服务，启用 socialws 插件时需要。安装：composer require workerman/workerman"
@@ -53,8 +55,8 @@
     },
     "scripts": {
         "post-autoload-dump": [
-            "@php bin/think service:discover",
-            "@php bin/think vendor:publish"
+            "@php vendor/bin/think service:discover",
+            "@php vendor/bin/think vendor:publish"
         ]
     },
     "minimum-stability": "dev",

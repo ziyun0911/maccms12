@@ -137,7 +137,13 @@ if (!headers_sent()) {
 	<style type="text/css">
 	html,body{width:100%;height:100%; padding:0; margin:0; background:#000;}
 	#playerCnt{width:100%;height:100%;}
-	.dplayer-loading{display: none !important;}
+	/* 只隐藏 DPlayer 自带的加载圈；不能写 .dplayer-loading{display:none}——该 class 挂在容器上，会把整块播放器（含画面与控制条）一起隐藏 */
+	.dplayer.dplayer-loading .dplayer-bezel{display: none !important;}
+	/* 缓冲时保持控制条可见：DPlayer 无操作 3s 会自动隐藏控制条，遮罩下方就会留一条纯黑空带，用户看不到进度也无法暂停/切线路 */
+	.dplayer.dplayer-loading .dplayer-controller{
+		opacity: 1 !important;
+		transform: none !important;
+	}
 	/* 放慢 DPlayer 内置弹幕动画（默认横移约 5s / 全屏约 8s） */
 	.dplayer-danmaku .dplayer-danmaku-right.dplayer-danmaku-move {
 		-webkit-animation-duration: 9s !important;
@@ -183,7 +189,69 @@ if (!headers_sent()) {
 			1px -1px 0 #000,
 			-1px 1px 0 #000;
 	}
-	</style>
+	/* 「快退/快进 N 秒」提示：DPlayer 的 .dplayer-notice-list 是零宽定位块，内部 .dplayer-notice 又用 absolute，
+	   可用宽度被算成 0，中文逐字换行成竖排、贴左边缘。这里改成水平居中、单行、字号加大 */
+	.dplayer .dplayer-notice-list{
+		left:50%!important;
+		right:auto!important;
+		bottom:66px!important;
+		transform:translateX(-50%);
+		width:max-content!important;
+		max-width:calc(100% - 24px)!important;
+		display:flex;
+		flex-direction:column;
+		align-items:center;
+		gap:6px;
+		pointer-events:none;
+		z-index:70;
+	}
+	.dplayer .dplayer-notice-list .dplayer-notice{
+		position:static!important;
+		left:auto!important;
+		bottom:auto!important;
+		width:auto!important;
+		max-width:100%!important;
+		white-space:nowrap!important;
+		overflow:hidden;
+		text-overflow:ellipsis;
+		font-size:16px!important;
+		line-height:1.35!important;
+		padding:8px 18px!important;
+		border-radius:8px!important;
+		text-align:center;
+		box-sizing:border-box;
+	}
+	@media (max-width:480px){
+		.dplayer .dplayer-notice-list{bottom:52px!important;max-width:calc(100% - 12px)!important;}
+		.dplayer .dplayer-notice-list .dplayer-notice{font-size:14px!important;padding:6px 12px!important;border-radius:6px!important;}
+	}
+	@media (max-width:210px){
+		.dplayer .dplayer-notice-list{bottom:42px!important;}
+		.dplayer .dplayer-notice-list .dplayer-notice{font-size:12px!important;padding:4px 8px!important;}
+	}
+	/* 悬浮小窗（约 340px 宽）控制条已开始挤压：时间压住设置图标，去掉时长/音量并缩小图标 */
+	@media (max-width:380px) {
+		.dplayer .dplayer-controller{padding:0 10px!important}
+		.dplayer .dplayer-controller .dplayer-dtime,
+		.dplayer .dplayer-controller .dplayer-volume,
+		.dplayer .dplayer-controller .dplayer-full-in-icon{display:none!important}
+		.dplayer .dplayer-controller .dplayer-icons-right{right:10px!important;width:auto!important}
+		.dplayer .dplayer-controller .dplayer-icon{width:34px!important;padding:7px!important;margin-left:0!important}
+		.dplayer .dplayer-controller .dplayer-time{font-size:12px!important;margin-left:4px!important}
+		.dplayer .dplayer-controller .dplayer-bar-wrap{width:calc(100% - 20px)!important}
+	}
+	/* 窄宽（悬浮小窗等）：压缩控制条，避免时间文字与图标互相压叠 */
+	@media (max-width:210px) {
+		.dplayer .dplayer-controller .dplayer-icons-right{width:auto!important}
+		.dplayer .dplayer-controller .dplayer-time,
+		.dplayer .dplayer-controller .dplayer-dtime,
+		.dplayer .dplayer-controller .dplayer-volume,
+		.dplayer .dplayer-controller .dplayer-full-in-icon{display:none!important}
+		.dplayer .dplayer-controller .dplayer-icons-left{overflow:visible!important}
+		.dplayer .dplayer-controller .dplayer-ptime{font-size:11px!important;margin:0 4px 0 2px!important}
+		.dplayer .dplayer-controller .dplayer-icon{height:26px!important;line-height:26px!important;margin-left:2px!important;width:26px!important}
+		.dplayer .dplayer-controller .dplayer-bar-wrap{margin:0 4px 0 2px!important}
+	}	</style>
 	<!-- DPlayer 资源走 CDN 加速（国内 npmmirror），CDN 未命中时同步回退本地，顺序不受影响 -->
 	<link rel="preconnect" href="https://registry.npmmirror.com" crossorigin>
 	<link rel="dns-prefetch" href="//registry.npmmirror.com">
@@ -598,6 +666,29 @@ if (!headers_sent()) {
 	}
 	applyPipPolicy();
 
+	// 「快退/快进 0 秒」修正：DPlayer 的 notice 不传 id 时每条提示都会新建元素，
+	// 频繁 seek（尤其整点续播、反复按方向键）会把一串「快退 0 秒」堆在画面上。
+	// 这里让原地 seek 直接忽略，并让快进/快退提示复用同一个元素（只保留最新一条）。
+	(function patchSeekNotice() {
+		if (typeof dp.seek === 'function') {
+			var rawSeek = dp.seek.bind(dp);
+			dp.seek = function (sec) {
+				var cur = (dp.video && Number(dp.video.currentTime)) || 0;
+				var target = Number(sec) || 0;
+				if (Math.abs(target - cur) < 1) return;
+				return rawSeek(sec);
+			};
+		}
+		if (typeof dp.notice === 'function') {
+			var rawNotice = dp.notice.bind(dp);
+			dp.notice = function (text, time, opacity, id) {
+				if (typeof text === 'string' && /(快进|快退)\s*0\s*秒/.test(text)) return;
+				if (!id && typeof text === 'string' && /快进|快退/.test(text)) id = 'seek';
+				return rawNotice(text, time, opacity, id);
+			};
+		}
+	})();
+
 	dp.on('ended', function () {
 		if (parentMac.PlayLinkNext) {
 			top.location.href = parent.MacPlayer.PlayLinkNext;
@@ -633,7 +724,11 @@ if (!headers_sent()) {
 			bufferShowTimer = null;
 			if (document.getElementById('customBuffer')) return;
 			var iframe = document.createElement('iframe');
-			iframe.src = parentMac.Buffer || '/static/player/loading.html';
+			// 自定义缓冲页（非默认路径）才用父页配置；默认的 loading.html 强制带版本号，避免浏览器用到旧缓存
+			var __bufUrl = (parentMac.Buffer && parentMac.Buffer.indexOf('/static/player/loading.html') === -1)
+				? parentMac.Buffer
+				: '/static/player/loading.html?v=20261211smallwin';
+			iframe.src = __bufUrl;
 			// 只覆盖视频画面区：底部让出 41px 给播放器工具栏；pointer-events:none 保证控制栏仍可点击
 			// 注意 iframe/img 属于替换元素，right+bottom+auto 不会拉伸，只有 300x150 默认尺寸，必须显式给宽高
 			// opacity 过渡：出现/消失都淡入淡出，避免整屏一亮一灭
@@ -652,7 +747,16 @@ if (!headers_sent()) {
 	var BUFFER_MAX_MS = 8000;
 	function armBufferTimeout() {
 		clearBufferTimeout();
-		bufferTimer = setTimeout(hideCustomBuffering, BUFFER_MAX_MS);
+		bufferTimer = setTimeout(function () {
+			bufferTimer = null;
+			var bv = dp.video;
+			// 真正卡在等待（readyState<3）且未暂停时继续保留遮罩，避免“转圈 8 秒后消失、只剩一张冻住的画面”
+			if (bv && !bv.paused && bv.readyState < 3) {
+				armBufferTimeout();
+				return;
+			}
+			hideCustomBuffering();
+		}, BUFFER_MAX_MS);
 	}
 	function clearBufferTimeout() {
 		if (bufferTimer) {

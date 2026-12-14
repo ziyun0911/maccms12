@@ -19,7 +19,7 @@ $hotvod_tabs_list = (!empty($tplconfig['theme']['hotvod']['tabs']) && is_array($
     <form class="layui-form" method="post" action="">
         <div class="mainBox">
             <div class="main-container">
-                <input type="hidden" name="__token__" value="{:token()}" />
+                <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                 <div class="layui-tab layui-tab-brief" lay-filter="tb1">
                     <ul class="layui-tab-title">
                         <li class="layui-this">{:lang('admin/tpl/config/desc1')}</li>

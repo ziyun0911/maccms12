@@ -85,6 +85,10 @@ layui.use(['layer'], function(){
         confirm_cancel_recommend: '{:lang("admin/resourcehub/confirm_cancel_recommend")}',
         selected_films: '{:lang("admin/resourcehub/selected_films")}'
     };
+    function pToken(){
+        var m = document.querySelector('meta[name="mac-admin-csrf"]');
+        return m ? m.getAttribute('content') : '';
+    }
 
     $('.poster-item').on('click', function(){
         $(this).toggleClass('selected');
@@ -110,9 +114,13 @@ layui.use(['layer'], function(){
         if(ids.length == 0){ layer.msg(LANG.select_video_first, {icon:0}); return; }
         layer.confirm(LANG.confirm_set_recommend.replace('%d', ids.length), function(idx){
             layer.close(idx);
-            $.post('{:url("resource_hub/setRecommend")}', {ids: ids.join(','), level: 9}, function(res){
+            $.post('{:url("resource_hub/setRecommend")}', {ids: ids.join(','), level: 9, __token__: pToken()}, function(res){
                 layer.msg(res.msg, {icon: res.code==1?1:2});
                 if(res.code==1) setTimeout(function(){ location.reload(); }, 800);
+            }).fail(function(xhr){
+                var msg = '{:lang("admin/resourcehub/request_fail")}';
+                try{ var p=JSON.parse(xhr.responseText); if(p&&p.msg) msg=p.msg; }catch(e){}
+                layer.msg(msg, {icon:2});
             });
         });
     });
@@ -123,9 +131,13 @@ layui.use(['layer'], function(){
         if(ids.length == 0){ layer.msg(LANG.select_video_first, {icon:0}); return; }
         layer.confirm(LANG.confirm_cancel_recommend.replace('%d', ids.length), function(idx){
             layer.close(idx);
-            $.post('{:url("resource_hub/setRecommend")}', {ids: ids.join(','), level: 0}, function(res){
+            $.post('{:url("resource_hub/setRecommend")}', {ids: ids.join(','), level: 0, __token__: pToken()}, function(res){
                 layer.msg(res.msg, {icon: res.code==1?1:2});
                 if(res.code==1) setTimeout(function(){ location.reload(); }, 800);
+            }).fail(function(xhr){
+                var msg = '{:lang("admin/resourcehub/request_fail")}';
+                try{ var p=JSON.parse(xhr.responseText); if(p&&p.msg) msg=p.msg; }catch(e){}
+                layer.msg(msg, {icon:2});
             });
         });
     });

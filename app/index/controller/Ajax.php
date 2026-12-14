@@ -756,9 +756,14 @@ class Ajax extends Base
                     $favMap = $favRows;
                 }
             }
+            $typeList = (new \app\common\model\Type())->getCache('type_list');
             foreach ($imgRes['list'] as $v) {
                 $classBadge = '';
-                if (!empty($v['vod_class'])) {
+                // 优先使用本地子分类名称，缺失时回退到上游 vod_class 首标签
+                $typeId = intval($v['type_id'] ?? 0);
+                if ($typeId > 0 && !empty($typeList[$typeId]['type_name'])) {
+                    $classBadge = trim((string)$typeList[$typeId]['type_name']);
+                } elseif (!empty($v['vod_class'])) {
                     $parts = preg_split('/[\s,，\/|]+/u', (string)$v['vod_class'], -1, PREG_SPLIT_NO_EMPTY);
                     if (!empty($parts)) {
                         $classBadge = trim((string)$parts[0]);

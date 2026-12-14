@@ -43,7 +43,7 @@
     </div>
 
     <div class="tm-toolbar">
-        <input type="hidden" id="tmToken" name="__token__" value="{:token()}" />
+        <input type="hidden" id="tmToken" name="__token__" value="{:mac_admin_csrf_token()}" />
         <button type="button" class="layui-btn layui-btn-normal" id="btnRefresh"><i class="layui-icon">&#xe669;</i> {:lang('admin/template_market/btn_refresh')}</button>
         <a href="{:url('template/index')}" class="layui-btn layui-btn-primary"><i class="layui-icon">&#xe656;</i> {:lang('menu/template')}</a>
         <a href="{:url('tpl_config/theme')}" class="layui-btn layui-btn-primary"><i class="layui-icon">&#xe620;</i> {:lang('menu/theme/config')}</a>

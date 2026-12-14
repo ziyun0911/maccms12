@@ -7,7 +7,7 @@
 
     <form id="form_config_main" class="layui-form layui-form-pane" method="post" action=""
         style="position:absolute;width:0;height:0;overflow:hidden;clip:rect(0,0,0,0);">
-        <input type="hidden" name="__token__" value="{:token()}" form="form_config_main" />
+        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" form="form_config_main" />
     </form>
 
     <div class="layui-tab" lay-filter="tb1">
@@ -1073,7 +1073,7 @@
 
                 <div class="layui-tab-item" id="config_tab_seo">
                     <form class="layui-form layui-form-pane" method="post" action="{$form_action_configseo|default=''}">
-                        <input type="hidden" name="__token__" value="{:token()}" />
+                        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                         {include file="system/config_embed_seo" /}
                         <div class="layui-form-item center">
                             <div class="layui-input-block">
@@ -1085,7 +1085,7 @@
                 </div>
                 <div class="layui-tab-item" id="config_tab_aiseo">
                     <form class="layui-form layui-form-pane" method="post" action="{$form_action_configaiseo|default=''}">
-                        <input type="hidden" name="__token__" value="{:token()}" />
+                        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                         {include file="system/config_embed_aiseo" /}
                         <div class="layui-form-item center">
                             <div class="layui-input-block">
@@ -1097,7 +1097,7 @@
                 </div>
                 <div class="layui-tab-item" id="config_tab_aicover">
                     <form class="layui-form layui-form-pane" method="post" action="{$form_action_configaicover|default=''}">
-                        <input type="hidden" name="__token__" value="{:token()}" />
+                        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                         {include file="system/config_embed_aicover" /}
                         <div class="layui-form-item center">
                             <div class="layui-input-block">
@@ -1109,7 +1109,7 @@
                 </div>
                 <div class="layui-tab-item" id="config_tab_upload">
                     <form class="layui-form layui-form-pane" method="post" action="{$form_action_configupload|default=''}">
-                        <input type="hidden" name="__token__" value="{:token()}" />
+                        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                         {include file="system/config_embed_upload" /}
                         <div class="layui-form-item center main-config-save">
                             <div class="layui-input-block">
@@ -1121,7 +1121,7 @@
                 </div>
                 <div class="layui-tab-item" id="config_tab_url">
                     <form class="layui-form layui-form-pane" method="post" action="{$form_action_configurl|default=''}">
-                        <input type="hidden" name="__token__" value="{:token()}" />
+                        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                         {include file="system/config_embed_url" /}
                         <div class="layui-form-item center">
                             <div class="layui-input-block">
@@ -1133,7 +1133,7 @@
                 </div>
                 <div class="layui-tab-item" id="config_tab_play">
                     <form class="layui-form layui-form-pane" method="post" action="{$form_action_configplay|default=''}">
-                        <input type="hidden" name="__token__" value="{:token()}" />
+                        <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}" />
                         {include file="system/config_embed_play_fields" /}
                         <div class="layui-form-item center">
                             <div class="layui-input-block">

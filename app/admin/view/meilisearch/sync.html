@@ -14,7 +14,8 @@ layui.use(['jquery','layer'], function(){
             function(confirmIndex){
                 layer.close(confirmIndex);
                 layer.load(2);
-                $.post('{:url("meilisearch/sync")}', {}, function(r){
+                var msMeta = document.querySelector('meta[name="mac-admin-csrf"]');
+                $.post('{:url("meilisearch/sync")}', {__token__: msMeta ? msMeta.getAttribute('content') : ''}, function(r){
                     layer.closeAll('loading');
                     $('#out').text(JSON.stringify(r, null, 2));
                     layer.msg(r.ok ? '{:lang("admin/meilisearch/done")}' : (r.msg || '{:lang("admin/meilisearch/failed")}'));

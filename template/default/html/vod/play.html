@@ -4,25 +4,28 @@
     {include file="public/include"}
     {php}$play_float_enabled = !isset($tplconfig['theme']['play']['float']) || (string)$tplconfig['theme']['play']['float'] !== '0';{/php}
     {php}
-    // 进度记忆/弹幕/全屏等能力按“实际播放器实现”判定：只有桥接脚本加载 dplayer.php 或 videojs.html 时才启用。
-    // 原实现比较 player_info.from eq 'dplayer'，而本站线路名是 hhm3u8/lzm3u8/wsym3u8 等，功能长期未启用。
-    $__plFrom = (string)(isset($obj['vod_play_list'][$param['sid']]['player_info']['from']) ? $obj['vod_play_list'][$param['sid']]['player_info']['from'] : '');
+    // 进度记忆/弹幕/全屏等能力按“实际播放器实现”判定：桥接脚本加载 dplayer.php / videojs.html / artplayer.php 时启用。
+    // URL 未带 sid 时默认取首条线路；player_info.from 即线路标识（如 gsyun）。
+    $__plList = isset($obj['vod_play_list']) ? $obj['vod_play_list'] : [];
+    $__plIdx = (isset($obj['vod_play_list'][$param['sid']])) ? $param['sid'] : key($__plList);
+    $__plCur = $__plList[$__plIdx] ?? reset($__plList);
+    $__plFrom = (string)($__plCur['player_info']['from'] ?? ($__plCur['from'] ?? ''));
     $__plBridge = './static/player/' . preg_replace('/[^A-Za-z0-9_]/', '', $__plFrom) . '.js';
     $__plBridgeSrc = is_file($__plBridge) ? (string)@file_get_contents($__plBridge) : '';
-    $__plDpLike = (strpos($__plBridgeSrc, 'dplayer.php') !== false || strpos($__plBridgeSrc, 'videojs.html') !== false);
+    $__plDpLike = (strpos($__plBridgeSrc, 'dplayer.php') !== false || strpos($__plBridgeSrc, 'videojs.html') !== false || strpos($__plBridgeSrc, 'artplayer.php') !== false);
     {/php}
     {if condition="$play_float_enabled && ($obj.vod_copyright neq 1 || $GLOBALS['config']['app']['copyright_status'] neq 1) && !$obj.vod_lock && $popedom.code elt 1"}
     <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play-float.css?v=202610254" />
     {/if}
     <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-type.css?v=202607101" />
-    <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play.css?v=202607102" />
+    <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play.css?v=2026120984" />
     {if condition="($obj.vod_copyright neq 1 || $GLOBALS['config']['app']['copyright_status'] neq 1) && !$obj.vod_lock && $popedom.code elt 1 && $__plDpLike"}
     <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play-social.css?v=202604271" />
     <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play-fullscreen.css?v=202607304" />
     <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play-progress.css?v=202606246" />
     {/if}
     {if condition="($obj.vod_copyright neq 1 || $GLOBALS['config']['app']['copyright_status'] neq 1) && !$obj.vod_lock && $popedom.code elt 1"}
-    <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play-failover.css?v=202607182" />
+    <link rel="stylesheet" type="text/css" href="{$maccms.path_tpl}asset/css/vod-play-failover.css?v=2026120981" />
     {/if}
 </head>
 <body>
@@ -57,6 +60,33 @@
                                 {include file="widget/popedom_upgrade_gate"}
                             </div>
                             {else}
+                            {include file="module/vod_play_quality_vars" /}
+                            {if condition="$play_float_enabled"}
+                            {php}$__ffr = isset($tplconfig['theme']['play']['height']) ? (float)$tplconfig['theme']['play']['height'] : 56.25;{/php}
+                            {php}$__ffr = ($__ffr > 0 && $__ffr <= 200) ? $__ffr : 56.25;{/php}
+                            <script type="application/json" id="vod-play-float-config">{"ratio":{$__ffr}}</script>
+                            {/if}
+                            <script type="application/json" id="vod-play-failover-config">{"enabled":true,"apiBase":"{:rtrim($maccms.path,'/').'/api.php'}","vodId":{$obj.vod_id},"sid":{$param.sid},"nid":{$param.nid},"canplayTimeoutMs":25000,"playFrom":"{$obj['vod_play_list'][$param['sid']]['player_info']['from']}"}</script>
+                            <script>
+                            (function (w) {
+                              w.__macPlayerScriptFail = null;
+                              w.addEventListener('error', function (ev) {
+                                var t = ev && ev.target;
+                                if (!t || !t.tagName || String(t.tagName).toUpperCase() !== 'SCRIPT') return;
+                                var src = String(t.src || '');
+                                if (src.indexOf('/static/player/') === -1) return;
+                                w.__macPlayerScriptFail = { src: src, at: Date.now() };
+                              }, true);
+                            })(window);
+</script>
+                            {$player_data}{$player_js}
+                            {if condition="$play_float_enabled"}
+                            <button type="button" class="mac-float-player-close" id="macFloatPlayerClose" data-title="string_play_float_close" data-aria-label="string_play_float_close" title="关闭悬浮播放" aria-label="关闭悬浮播放"><i class="iconfont" aria-hidden="true">&#xe616;</i></button>
+                            {/if}
+                            {/if}
+                        </div>
+
+
                             <div id="fd_tips" class="fodong_box">
                                 <div id="mq" class="fodong_tips">
                                     <a class="close_tips" href="javascript:void(0)"><i class="iconfont">&#xe616;</i></a>
@@ -85,32 +115,6 @@
                                     </ul>
                                 </div>
                             </div>
-                            {include file="module/vod_play_quality_vars" /}
-                            {if condition="$play_float_enabled"}
-                            {php}$__ffr = isset($tplconfig['theme']['play']['height']) ? (float)$tplconfig['theme']['play']['height'] : 56.25;{/php}
-                            {php}$__ffr = ($__ffr > 0 && $__ffr <= 200) ? $__ffr : 56.25;{/php}
-                            <script type="application/json" id="vod-play-float-config">{"ratio":{$__ffr}}</script>
-                            {/if}
-                            <script type="application/json" id="vod-play-failover-config">{"enabled":true,"apiBase":"{:rtrim($maccms.path,'/').'/api.php'}","vodId":{$obj.vod_id},"sid":{$param.sid},"nid":{$param.nid},"canplayTimeoutMs":25000,"playFrom":"{$obj['vod_play_list'][$param['sid']]['player_info']['from']}"}</script>
-                            <script>
-                            (function (w) {
-                              w.__macPlayerScriptFail = null;
-                              w.addEventListener('error', function (ev) {
-                                var t = ev && ev.target;
-                                if (!t || !t.tagName || String(t.tagName).toUpperCase() !== 'SCRIPT') return;
-                                var src = String(t.src || '');
-                                if (src.indexOf('/static/player/') === -1) return;
-                                w.__macPlayerScriptFail = { src: src, at: Date.now() };
-                              }, true);
-                            })(window);
-</script>
-                            {$player_data}{$player_js}
-                            {if condition="$play_float_enabled"}
-                            <button type="button" class="mac-float-player-close" id="macFloatPlayerClose" data-title="string_play_float_close" data-aria-label="string_play_float_close" title="关闭悬浮播放" aria-label="关闭悬浮播放"><i class="iconfont" aria-hidden="true">&#xe616;</i></button>
-                            {/if}
-                            {/if}
-                        </div>
-
                         <div class="play_but">
                             <div class="play-but-bar">
                             <div class="wrapper_fl play-but-wrap" id="playButScroll">
@@ -496,11 +500,11 @@
         {include file="public/foot"}
         {if condition="($obj.vod_copyright neq 1 || $GLOBALS['config']['app']['copyright_status'] neq 1) && !$obj.vod_lock && $popedom.code elt 1 && $__plDpLike"}
         <script defer src="{$maccms.path_tpl}asset/js/vod-play-social.js?v=202604261830"></script>
-        <script defer src="{$maccms.path_tpl}asset/js/vod-play-progress.js?v=202606246"></script>
+        <script defer src="{$maccms.path_tpl}asset/js/vod-play-progress.js?v=202612121"></script>
         <script defer src="{$maccms.path_tpl}asset/js/vod-play-fullscreen.js?v=202607303"></script>
         {/if}
         {if condition="($obj.vod_copyright neq 1 || $GLOBALS['config']['app']['copyright_status'] neq 1) && !$obj.vod_lock && $popedom.code elt 1"}
-        <script defer src="{$maccms.path_tpl}asset/js/vod-play-failover.js?v=2026111217"></script>
+        <script defer src="{$maccms.path_tpl}asset/js/vod-play-failover.js?v=202612098"></script>
         {/if}
         {if condition="$play_float_enabled && ($obj.vod_copyright neq 1 || $GLOBALS['config']['app']['copyright_status'] neq 1) && !$obj.vod_lock && $popedom.code elt 1"}
         <script defer src="{$maccms.path_tpl}asset/js/vod-play-float.js?v=202610255"></script>
@@ -509,6 +513,227 @@
         <script type="text/javascript" src="{$maccms.path}template/default/asset/js/mac-vod-related-scroller.js?v=202607102"></script>
         <script type="text/javascript" src="{$maccms.path_tpl}asset/js/vod-play-like.js?v=202607102"></script>
         <script type="text/javascript" src="{$maccms.path_tpl}asset/js/vod-play-playlist.js"></script>
+        <script type="text/javascript">
+        /* 线路无感切换：拦截线路标签点击，就地替换播放器与选集，不整页刷新、不丢进度 */
+        (function () {
+            var PAGE = document.getElementById('play_page');
+            if (!PAGE) { return; }
+            var SHELL = '{$maccms.path}static/player/dplayer.php';
+            var switching = false;
+
+            function lang(key, fallback) {
+                return (window.jQuery && jQuery.i18n && jQuery.i18n.map && jQuery.i18n.map[key]) ? jQuery.i18n.map[key] : fallback;
+            }
+
+            function bindExpand(root) {
+                var list = root.querySelectorAll('.js-vod-playlist-expand');
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].getAttribute('data-line-bound') === '1') { continue; }
+                    list[i].setAttribute('data-line-bound', '1');
+                    list[i].addEventListener('click', function () {
+                        var box = this.closest('.playlist_notfull');
+                        if (!box) { return; }
+                        box.classList.toggle('is-collapsed');
+                        var collapsed = box.classList.contains('is-collapsed');
+                        this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                        var label = this.querySelector('.vod-playlist-expand-label');
+                        if (label) {
+                            label.setAttribute('data-lang', collapsed ? 'string_play_zkqb' : 'string_vod_pull');
+                            label.textContent = collapsed ? lang('string_play_zkqb', '展开全部') : lang('string_vod_pull', '收起全部');
+                        }
+                    });
+                }
+            }
+
+            var tips = document.getElementById('fd_tips');
+            if (tips) {
+                tips.addEventListener('click', function (e) {
+                    if (e.target.closest('.close_tips')) { return; }
+                    // 窄屏用 is-expanded（默认收起），宽屏用 is-collapsed（默认展开），两套状态互斥，避免刷新时闪一下
+                    if (window.innerWidth > 820) {
+                        tips.classList.toggle('is-collapsed');
+                    } else {
+                        tips.classList.remove('is-collapsed');
+                        tips.classList.toggle('is-expanded');
+                    }
+                });
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth > 820) { tips.classList.remove('is-expanded'); }
+                    else { tips.classList.remove('is-collapsed'); }
+                });
+            }
+
+            function clearSwitching() {
+                var box = PAGE.querySelector('.player_video');
+                if (box) { box.classList.remove('is-line-switching'); }
+            }
+
+            function playerFrame() {
+                var list = PAGE.querySelectorAll('.player_video iframe');
+                for (var i = 0; i < list.length; i++) {
+                    var src = list[i].getAttribute('src') || '';
+                    if (src.indexOf('static/player/') > -1) { return list[i]; }
+                }
+                return list.length ? list[list.length - 1] : null;
+            }
+
+            function switchLine(href, frame, video) {
+                var point = 0;
+                var duration = 0;
+                if (video) {
+                    point = video.currentTime || 0;
+                    duration = video.duration || 0;
+                }
+                var box = PAGE.querySelector('.player_video');
+                if (box) { box.classList.add('is-line-switching'); }
+                frame.addEventListener('load', clearSwitching);
+                window.setTimeout(clearSwitching, 15000);
+
+                fetch(href, { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+                    if (!res.ok) { throw new Error('http ' + res.status); }
+                    return res.text();
+                }).then(function (html) {
+                    var found = html.match(/var\s+player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/);
+                    if (!found) { throw new Error('no player data'); }
+                    var data = JSON.parse(found[1]);
+                    if (!data || !data.url) { throw new Error('bad player data'); }
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+
+                    window.player_aaaa = data;
+
+                    // 线路标签 + 选集面板
+                    var tabs = PAGE.querySelector('.tabs.playlist');
+                    var newTabs = doc.querySelector('.tabs.playlist');
+                    if (tabs && newTabs) {
+                        tabs.innerHTML = newTabs.innerHTML;
+                        bindExpand(tabs);
+                    }
+
+                    // 顶部提示条里的片名/集数
+                    var oldLine = tips ? tips.querySelector('#mq ul li') : null;
+                    var newLine = doc.querySelector('#fd_tips #mq ul li');
+                    if (oldLine && newLine) { oldLine.innerHTML = newLine.innerHTML; }
+
+                    // “当前资源由 xx 提供”
+                    var oldName = PAGE.querySelector('.player_infotip__name');
+                    var newName = doc.querySelector('.player_infotip__name');
+                    if (oldName && newName) { oldName.textContent = newName.textContent; }
+
+                    // 上一集/下一集
+                    var navs = ['.js-play-link-pre', '.js-play-link-next'];
+                    for (var i = 0; i < navs.length; i++) {
+                        var a1 = PAGE.querySelector(navs[i]);
+                        var a2 = doc.querySelector(navs[i]);
+                        if (!a1 || !a2) { continue; }
+                        a1.setAttribute('href', a2.getAttribute('href') || '#');
+                        var li1 = a1.closest('li');
+                        var li2 = a2.closest('li');
+                        if (li1 && li2) { li1.classList.toggle('hidden', li2.classList.contains('hidden')); }
+                    }
+
+                    // 播放配置 JSON
+                    var cfgs = ['vod-play-failover-config', 'vod-play-progress-config'];
+                    for (var j = 0; j < cfgs.length; j++) {
+                        var c1 = document.getElementById(cfgs[j]);
+                        var c2 = doc.getElementById(cfgs[j]);
+                        if (c1 && c2) { c1.textContent = c2.textContent; }
+                    }
+
+                    // 已在运行的实例同步到新线路
+                    if (window.MacPlayFailover) {
+                        var fo = window.MacPlayFailover;
+                        if (fo.cfg) {
+                            fo.cfg.sid = data.sid;
+                            fo.cfg.nid = data.nid;
+                            fo.cfg.playFrom = data.from;
+                        }
+                        fo.iframe = frame;
+                        fo.playerReady = false;
+                        fo.switching = false;
+                        fo.lastFailAt = 0;
+                    }
+                    if (window.MacPlayProgress) {
+                        var pg = window.MacPlayProgress;
+                        if (pg.cfg) {
+                            pg.cfg.sid = data.sid;
+                            pg.cfg.nid = data.nid;
+                        }
+                        pg.iframe = frame;
+                        pg.playerReady = false;
+                        if (point > 0) {
+                            pg.resumePoint = point;
+                            pg.pendingSeek = point;
+                            pg.resumeSeekPending = true;
+                        }
+                    }
+                    // 弹幕/聊天室订阅跟着新 sid 走（房间键含 sid，不换房间会收不到新线路弹幕）
+                    if (window.MacPlaySocialInstance) {
+                        var soc = window.MacPlaySocialInstance;
+                        if (soc.cfg) {
+                            soc.cfg.sid = data.sid;
+                            soc.cfg.nid = data.nid;
+                            soc.cfg.playerFrom = data.from;
+                        }
+                        soc.iframe = frame;
+                        if (soc.wsState === 'open' && typeof soc.sendWs === 'function' && typeof soc.buildSubscribeRooms === 'function') {
+                            soc._wsSubscribed = true;
+                            soc.sendWs({ type: 'subscribe', rooms: soc.buildSubscribeRooms() });
+                        }
+                    }
+                    if (point > 0) {
+                        try {
+                            var KEY = 'mac_vod_play_progress_v1';
+                            var store = JSON.parse(window.localStorage.getItem(KEY) || '{}') || {};
+                            var item = {};
+                            item.vod_id = data.id;
+                            item.sid = data.sid;
+                            item.nid = data.nid;
+                            item.point = Math.floor(point);
+                            item.duration = Math.floor(duration);
+                            item.updated = Date.now();
+                            store[data.id + '_' + data.sid + '_' + data.nid] = item;
+                            window.localStorage.setItem(KEY, JSON.stringify(store));
+                        } catch (err) {}
+                    }
+
+                    // 换播放器源（同一个 iframe，保留悬浮/全屏等状态）
+                    frame.src = SHELL + '?from=' + encodeURIComponent(data.from || '') + '&url=' + encodeURIComponent(data.url);
+
+                    var ulog = document.querySelector('.mac_ulog_set');
+                    if (ulog) {
+                        ulog.setAttribute('data-sid', data.sid);
+                        ulog.setAttribute('data-nid', data.nid);
+                    }
+                    var hist = document.querySelector('.hl_history');
+                    if (hist) { hist.setAttribute('data-link', href); }
+
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState(null, '', href);
+                    }
+                    if (doc.title) { document.title = doc.title; }
+                }).catch(function () {
+                    window.location.href = href;
+                }).then(function () {
+                    switching = false;
+                });
+            }
+
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+                var a = e.target && e.target.closest ? e.target.closest('#play_page .tabs.playlist .tab-play a') : null;
+                if (!a) { return; }
+                var href = a.getAttribute('href') || '';
+                if (!href || href.indexOf('javascript:') === 0) { return; }
+                var frame = playerFrame();
+                if (!frame || switching) { return; }
+                e.preventDefault();
+                switching = true;
+                var video = null;
+                try { video = frame.contentDocument ? frame.contentDocument.querySelector('video') : null; } catch (err) {}
+                switchLine(href, frame, video);
+            }, false);
+        })();
+        </script>
         {include file="module/vod_tagwall_script_js" /}
     </div>
 </body>

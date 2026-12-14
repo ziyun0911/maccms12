@@ -212,7 +212,7 @@
                         $.ajax({
                             url: '{:url("manga/batchGenerateTag")}',
                             type: 'post',
-                            data: {ids: ids},
+                            data: {ids: ids, __token__: (function(){ var m=document.querySelector('meta[name="mac-admin-csrf"]'); return m?m.getAttribute('content'):''; })()},
                             success: function(res){
                                 if(res.code == 1){
                                     layer.msg(res.msg, {icon: 1});

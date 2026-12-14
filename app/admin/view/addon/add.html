@@ -10,7 +10,7 @@
             <blockquote class="layui-elem-quote layui-quote-nm">
                 {:lang('admin/addon/add_tip')}
             </blockquote>
-            <input type="hidden" id="token" name="__token__" value="{:token()}" />
+            <input type="hidden" id="token" name="__token__" value="{:mac_admin_csrf_token()}" />
             <button type="button" class="layui-btn layui-upload" id="upload1">{:lang('upload')}</button>
         </div>
     </div>
@@ -34,6 +34,12 @@
             ,exts:'zip'
             ,data: {
                 __token__: function () {
+                    var meta = document.querySelector('meta[name="mac-admin-csrf"]');
+                    var metaToken = meta ? meta.getAttribute('content') : '';
+                    if (metaToken) {
+                        $('#token').val(metaToken);
+                        return metaToken;
+                    }
                     return $('#token').val();
                 }
             }

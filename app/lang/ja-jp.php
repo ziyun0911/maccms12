@@ -1703,7 +1703,7 @@ return array (
     'admin/system/configaiseo/template_inject_tip' => '有効にするとテンプレートに maccms.page_detail_title / page_detail_keywords / page_detail_description を注入します（動画/記事の詳細ページ）',
     'admin/system/configaiseo/timeout' => 'タイムアウト(秒)',
     'admin/system/configaiseo/timeout_tip' => '1リクエストのタイムアウト、最小 5 秒',
-    'admin/system/configaiseo/tip' => '有効にすると動画/記事の詳細保存時に SEO を自動生成できます（API キーの設定が必要）。コマンドラインでの一括実行：php bin/think seo:generate --mid 1 --limit 100',
+    'admin/system/configaiseo/tip' => '有効にすると動画/記事の詳細保存時に SEO を自動生成できます（API キーの設定が必要）。コマンドラインでの一括実行：php vendor/bin/think seo:generate --mid 1 --limit 100',
     'admin/system/configaiseo/title' => 'AI SEO設定',
     'admin/system/configaiseo/ueditor_note' => 'プロバイダー・モデル・API ベース URL・API キーは、管理画面リッチテキストの UEditorPlus AI ツールバーでも共通です。',
     'admin/system/configanalytics' => '行動分析設定',

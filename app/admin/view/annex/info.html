@@ -142,7 +142,8 @@
     });
 
     function getExtend(id){
-        $.post("{:url('type/extend')}", {id:id}, function(res) {
+        var axMeta = document.querySelector('meta[name="mac-admin-csrf"]');
+        $.post("{:url('type/extend')}", {id:id, __token__: axMeta ? axMeta.getAttribute('content') : ''}, function(res) {
 
             if (res.code == 1) {
                 $.each(res.data, function(key, value){

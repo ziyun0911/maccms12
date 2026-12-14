@@ -127,7 +127,8 @@ layui.use(['layer', 'form'], function(){
         layer.confirm(LANG.confirm_replace+'<br>'+LANG.table_label+': '+table+'<br>'+LANG.field_label+': '+field+'<br>'+LANG.search_label+': '+search+'<br>'+LANG.replace_label+': '+(replace||LANG.empty_value), {icon:3, title:LANG.confirm_title}, function(idx){
             layer.close(idx);
             var loading = layer.load(1);
-            $.post('{:url("data_replace/doReplace")}', {table:table, field:field, search:search, replace:replace}, function(res){
+            var drMeta = document.querySelector('meta[name="mac-admin-csrf"]');
+            $.post('{:url("data_replace/doReplace")}', {table:table, field:field, search:search, replace:replace, __token__: drMeta ? drMeta.getAttribute('content') : ''}, function(res){
                 layer.close(loading);
                 layer.msg(res.msg, {icon: res.code==1?1:2});
             });

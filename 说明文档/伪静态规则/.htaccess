@@ -5,7 +5,7 @@
 # 站点安装在子目录时，把 RewriteBase 改为对应目录（如 /maccms12）。
 #
 # 下面三处 maccms:blocklist 区块是派生内容，与根目录 .htaccess 逐字节相同，
-# 改名单请改 app/common/util/BlocklistRules.php 后跑 php think blocklist:sync。
+# 改名单请改 app/common/util/BlocklistRules.php 后跑 php vendor/bin/think blocklist:sync。
 # ========================================================================
 
 # >>> maccms:blocklist:rewrite >>>
@@ -13,7 +13,7 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
     # 服务端专用目录：任何直接访问一律 403
-    RewriteRule ^(说明文档|runtime|vendor|config|app|extend|bin)(/|$) - [F,L]
+    RewriteRule ^(说明文档|runtime|vendor|config|app|extend)(/|$) - [F,L]
     # 隐藏文件/目录，保留 .well-known（HTTPS 证书 HTTP-01 校验要用）
     RewriteRule (^|/)\.(?!well-known) - [F,L]
 </IfModule>

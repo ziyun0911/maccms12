@@ -1,6 +1,7 @@
 <form class="layui-form m10" method="post" action="{$url}">
     <input type="hidden" name="col" value="{$col}">
     <input type="hidden" name="ids" value="{$ids}">
+    <input type="hidden" name="__token__" value="{:mac_admin_csrf_token()}">
 
     <div class="layui-input-inline w150">
         <select name="val">

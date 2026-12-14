@@ -103,8 +103,14 @@
             $('.tr-group[data-t="' + data.value + '"]').show();
         });
 
+        function trToken(){
+            var m = document.querySelector('meta[name="mac-admin-csrf"]');
+            return m ? m.getAttribute('content') : '';
+        }
+
         form.on('submit(tr_save)', function (data) {
             var load = layer.load(2);
+            data.field.__token__ = trToken();
             $.post("{:url('translate/save')}", data.field, function (res) {
                 layer.close(load);
                 if (res.code === 1) {
@@ -118,7 +124,7 @@
 
         $('#tr_test').on('click', function () {
             var load = layer.load(2);
-            $.post("{:url('translate/test')}", { from: 'zh-cn', to: 'en-us' }, function (res) {
+            $.post("{:url('translate/test')}", { from: 'zh-cn', to: 'en-us', __token__: trToken() }, function (res) {
                 layer.close(load);
                 if (res.code === 1) {
                     layer.alert(res.result, { title: 'OK' });

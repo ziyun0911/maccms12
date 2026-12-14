@@ -1,5 +1,18 @@
 <?php
 return array (
+  'artplayer' => 
+  array (
+    'status' => '1',
+    'from' => 'artplayer',
+    'show' => 'ArtPlayer-H5播放器',
+    'des' => 'artplayer.org',
+    'target' => '_self',
+    'ps' => '0',
+    'parse' => '',
+    'sort' => '909',
+    'tip' => '无需安装任何插件',
+    'id' => 'artplayer',
+  ),
   'dplayer' => 
   array (
     'status' => '1',
@@ -305,5 +318,18 @@ return array (
     'sort' => '800',
     'tip' => '无需安装任何插件',
     'id' => 'aosika',
+  ),
+  'lbm3u8' => 
+  array (
+    'status' => '1',
+    'from' => 'lbm3u8',
+    'show' => 'lbm3u8播放器',
+    'des' => '在线播放',
+    'target' => '_self',
+    'ps' => '0',
+    'parse' => '',
+    'sort' => '800',
+    'tip' => '无需安装任何插件',
+    'id' => 'lbm3u8',
   ),
 );

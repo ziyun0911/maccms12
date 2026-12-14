@@ -2409,10 +2409,19 @@ class System extends Base
     {
         $post = input('post.', '', 'htmlentities');
         $token = isset($post['__token__']) ? (string)$post['__token__'] : '';
-        $sessionToken = (string)session('__token__');
-        if ($token === '' || $sessionToken === '' || !$this->safeHashEquals($sessionToken, $token)) {
-            $fresh = token('__token__');
+        if ($token === '') {
+            $token = (string)request()->header('X-CSRF-Token', '');
+        }
+        $stable = (string)session('admin_csrf');
+        $legacy = (string)session('__token__');
+        $tokenOk = ($stable !== '' && $this->safeHashEquals($stable, $token))
+            || ($legacy !== '' && $this->safeHashEquals($legacy, $token));
+        if (!$tokenOk) {
+            $fresh = function_exists('mac_admin_csrf_token') ? (string)mac_admin_csrf_token() : (string)session('admin_csrf');
             return json(['code' => 1001, 'msg' => lang('token_err'), 'data' => ['__token__' => $fresh]]);
+        }
+        if ($legacy !== '' && $this->safeHashEquals($legacy, $token)) {
+            session('__token__', null);
         }
         $provider = isset($post['provider']) ? trim((string)$post['provider']) : '';
         $config = config('maccms');

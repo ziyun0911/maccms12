@@ -78,11 +78,15 @@ layui.use(['layer', 'form'], function(){
         $('input[name="froms[]"]:checked').each(function(){ froms.push($(this).val()); });
         return froms;
     }
+    function bToken(){
+        var m = document.querySelector('meta[name="mac-admin-csrf"]');
+        return m ? m.getAttribute('content') : '';
+    }
 
     $('#batchEnable').on('click', function(){
         var froms = getSelected();
         if(!froms.length){ layer.msg(LANG.select_player_first,{icon:0}); return; }
-        $.post('{:url("batch_player/batchStatus")}', {froms:froms, status:1}, function(res){
+        $.post('{:url("batch_player/batchStatus")}', {froms:froms, status:1, __token__: bToken()}, function(res){
             layer.msg(res.msg, {icon:res.code==1?1:2});
             if(res.code==1) setTimeout(function(){location.reload();},800);
         });
@@ -91,7 +95,7 @@ layui.use(['layer', 'form'], function(){
     $('#batchDisable').on('click', function(){
         var froms = getSelected();
         if(!froms.length){ layer.msg(LANG.select_player_first,{icon:0}); return; }
-        $.post('{:url("batch_player/batchStatus")}', {froms:froms, status:0}, function(res){
+        $.post('{:url("batch_player/batchStatus")}', {froms:froms, status:0, __token__: bToken()}, function(res){
             layer.msg(res.msg, {icon:res.code==1?1:2});
             if(res.code==1) setTimeout(function(){location.reload();},800);
         });
@@ -102,7 +106,7 @@ layui.use(['layer', 'form'], function(){
         if(!froms.length){ layer.msg(LANG.select_player_first,{icon:0}); return; }
         layer.confirm(LANG.confirm_delete, function(idx){
             layer.close(idx);
-            $.post('{:url("batch_player/batchDel")}', {froms:froms}, function(res){
+            $.post('{:url("batch_player/batchDel")}', {froms:froms, __token__: bToken()}, function(res){
                 layer.msg(res.msg, {icon:res.code==1?1:2});
                 if(res.code==1) setTimeout(function(){location.reload();},800);
             });
@@ -114,7 +118,7 @@ layui.use(['layer', 'form'], function(){
         if(!froms.length){ layer.msg(LANG.select_player_first,{icon:0}); return; }
         layer.prompt({title:LANG.input_parse_url, formType:0}, function(val, idx){
             layer.close(idx);
-            $.post('{:url("batch_player/batchParse")}', {froms:froms, parse:val}, function(res){
+            $.post('{:url("batch_player/batchParse")}', {froms:froms, parse:val, __token__: bToken()}, function(res){
                 layer.msg(res.msg, {icon:res.code==1?1:2});
                 if(res.code==1) setTimeout(function(){location.reload();},800);
             });
@@ -127,7 +131,7 @@ layui.use(['layer', 'form'], function(){
             var name = $(this).attr('name').match(/sorts\[(.+?)\]/);
             if(name) sorts[name[1]] = $(this).val();
         });
-        $.post('{:url("batch_player/batchSort")}', {sorts:sorts}, function(res){
+        $.post('{:url("batch_player/batchSort")}', {sorts:sorts, __token__: bToken()}, function(res){
             layer.msg(res.msg, {icon:res.code==1?1:2});
         });
     });
@@ -143,7 +147,7 @@ layui.use(['layer', 'form'], function(){
                     if(!old_from || !new_from){ layer.msg(LANG.fill_complete,{icon:0}); return; }
                     layer.confirm(LANG.confirm_replace, function(idx2){
                         layer.close(idx2);
-                        $.post('{:url("batch_player/replaceFrom")}', {old_from:old_from, new_from:new_from}, function(res){
+                        $.post('{:url("batch_player/replaceFrom")}', {old_from:old_from, new_from:new_from, __token__: bToken()}, function(res){
                             layer.msg(res.msg, {icon:res.code==1?1:2});
                         });
                     });

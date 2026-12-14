@@ -192,7 +192,7 @@
             fetch('{:addon_url("aicontent/api/testkey")}', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                body: 'provider=' + encodeURIComponent(provider) + '&key=' + encodeURIComponent(key)
+                body: 'provider=' + encodeURIComponent(provider) + '&key=' + encodeURIComponent(key) + '&_csrf_token=' + encodeURIComponent(window.AI_CSRF_TOKEN || '')
             })
             .then(function (r) { return r.json(); })
             .then(function (data) {

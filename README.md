@@ -28,6 +28,7 @@ README 主要讲三件事：**跑起来要什么、目录长什么样、文档�
 
 | 项目 | 要求 / 本机验证值 | 依据 |
 | --- | --- | --- |
+| 平台 | Windows、Linux/Unix；macOS 同属 Unix 系，未单独验证 | 代码按 `DIRECTORY_SEPARATOR` 区分 Windows 与 Unix，见 [app/common.php:3808-3821](.../app/common.php#L3808)；本机在 Windows 验证 |
 | PHP | **≥ 8.0.2**（本机 8.3.8） | [composer.json:15](.../composer.json#L15) |
 | 框架 | ThinkPHP 8.1.4 + think-orm 3.0.34 + think-view 1.0.14 + think-multi-app 1.1.1 | [composer.json:16-19](.../composer.json#L16) |
 | 数据库 | MySQL 5.7 / 8.0+（本机 5.7.38），表前缀 `mac_`，编码 `utf8mb4` | [config/database.php](.../config/database.php) |
@@ -53,11 +54,12 @@ Nginx 需配 PATHINFO 伪静态（`try_files $uri $uri/ /index.php?s=$uri&$args;
 
 ## 三、快速开始
 
-```bash
+
 # 1) 获取源码；已经克隆过的，进入目录执行 git pull 更新即可
+```bash
 git clone https://github.com/ziyun0911/maccms12.git
 cd maccms12
-
+```
 # 2) 建一个空库（utf8mb4），把站点根目录指向本目录
 # 3) 浏览器访问 install.php，按向导填数据库与站点信息（会写 config/database.php 与 app/extra/maccms.php）
 # 4) 导入种子数据（安装向导里点「导入数据」即可，等价于手工执行）
@@ -67,7 +69,7 @@ cd maccms12
 # 6) 改过 static/ 或 template/default/asset/ 下的 CSS/JS 源文件后重建资源包
 php vendor/bin/think front:bundle            # 生成六张 bundle（前台 2 张 CSS、后台 1 张 CSS、后台 3 张 JS）
 php vendor/bin/think front:bundle --check    # 只校验是否与源文件一致，不写盘
-```
+
 
 命令行入口是 `php vendor/bin/think`，[config/console.php](.../config/console.php) 注册了六个命令：`front:bundle`（`--check` 只校验）、`seo:generate`（AI SEO 文案批量生成，`--mid/--limit/--id`）、`blocklist:sync`、`doctor`、`upgrade:run`、`hotwords:pick`。计划任务走 `api.php/timming`，不属于命令行工具，详见 [07-定时任务与运维手册.md](.../说明文档/07-定时任务与运维手册.md)。
 

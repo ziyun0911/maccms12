@@ -2301,7 +2301,7 @@ CREATE TABLE `mac_content_lang` (
 
 
 
--- 数据库增量脚本执行记录：php bin/think upgrade:run 跑一条 app/data/upgrade/*.sql 就写一行，
+-- 数据库增量脚本执行记录：php vendor/bin/think upgrade:run 跑一条 app/data/upgrade/*.sql 就写一行，
 -- version_hash 用来发现「历史脚本被改过」（改了也不会重跑，doctor 会报 modified）。
 CREATE TABLE `mac_db_version` (
   `version_id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '自增ID',

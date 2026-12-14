@@ -435,7 +435,7 @@
                 url: "{:url('system/configlang')}",
                 type: 'post',
                 dataType: 'json',
-                data: { lang: data.value },
+                data: { lang: data.value, __token__: (function(){ var m=document.querySelector('meta[name="mac-admin-csrf"]'); return m?m.getAttribute('content'):''; })() },
                 error: function () {
                     layer.msg('configedit error', { time: 1800 });
                 },
