@@ -4,14 +4,10 @@
 <h2>基于 ThinkPHP 8 的影视内容管理系统</h2>
 <p>由 maccms10 迁移而来，模板、采集、接口和后台结构沿用原版；带 AI SEO 文案生成，支持多语言界面与多云存储。</p>
 <p>
-<a href="https://github.com/ziyun0911/maccms12/stargazers"><img src="https://img.shields.io/badge/STARS-⭐-black?logo=github&style=for-the-badge"/></a>
-<a href="https://github.com/ziyun0911/maccms12/forks"><img src="https://img.shields.io/badge/FORKS-🍴-blue?logo=git&style=for-the-badge"/></a>
-<a href="https://github.com/ziyun0911/maccms12/blob/main/LICENSE"><img src="https://img.shields.io/badge/LICENSE-Apache--2.0-green?style=for-the-badge"/></a>
+<a href="https://github.com/ziyun0911/maccms12/stargazers"><img src="https://img.shields.io/github/stars/ziyun0911/maccms12?style=for-the-badge&logo=github&label=STARS"/></a>
+<a href="https://github.com/ziyun0911/maccms12/forks"><img src="https://img.shields.io/github/forks/ziyun0911/maccms12?style=for-the-badge&logo=github&label=FORKS"/></a>
+<a href="https://github.com/ziyun0911/maccms12/blob/HEAD/LICENSE"><img src="https://img.shields.io/badge/LICENSE-Apache--2.0-green?style=for-the-badge"/></a>
 <a href="https://github.com/sponsors/ziyun0911"><img src="https://img.shields.io/badge/SPONSOR-❤️-pink?style=for-the-badge"/></a>
-</p>
-<p>
-<a href="#"><img src="https://img.shields.io/badge/TELEGRAM-CHANNEL-blue?logo=telegram&style=for-the-badge"/></a>
-<a href="#"><img src="https://img.shields.io/badge/TELEGRAM-GROUP-blue?logo=telegram&style=for-the-badge"/></a>
 </p>
 </div>
 苹果 CMS v12（maccms12）由 maccms10（ThinkPHP 5.1）整树迁移到 ThinkPHP 8，内核 **ThinkPHP 8.1.4**，运行在 PHP 8.0.2+（本仓库验证环境 PHP 8.3.8），功能与数据结构保持兼容。
@@ -36,6 +32,7 @@ README 主要讲三件事：**跑起来要什么、目录长什么样、文档�
 | 常用扩展 | PDO、pdo_mysql、GD、curl、openssl | — |
 | 插件相关 | 本地上传 / 云安装 / 卸载备份需要 **zip 扩展（`ZipArchive`）**；常驻 WebSocket 插件（socialws）需要 `workerman/workerman`，靠 `composer require` 另装 | [composer.json:25-26](.../composer.json#L25)、[10-插件与扩展手册.md §5.3/§8](.../说明文档/10-插件与扩展手册.md) |
 
+
 ---
 
 ## 二、入口文件
@@ -55,18 +52,18 @@ Nginx 需配 PATHINFO 伪静态（`try_files $uri $uri/ /index.php?s=$uri&$args;
 ## 三、快速开始
 
 
-# 1) 获取源码；已经克隆过的，进入目录执行 git pull 更新即可
+1) 获取源码；已经克隆过的，进入目录执行 git pull 更新即可
 ```bash
 git clone https://github.com/ziyun0911/maccms12.git
 cd maccms12
 ```
-# 2) 建一个空库（utf8mb4），把站点根目录指向本目录
-# 3) 浏览器访问 install.php，按向导填数据库与站点信息（会写 config/database.php 与 app/extra/maccms.php）
-# 4) 导入种子数据（安装向导里点「导入数据」即可，等价于手工执行）
-#    app/install/sql/install.sql   —— 建 80 张表
-#    app/install/sql/initdata.sql  —— 出厂数据
-# 5) 装完删掉/保留 install.lock（保留即锁死安装），登录后台先改密码
-# 6) 改过 static/ 或 template/default/asset/ 下的 CSS/JS 源文件后重建资源包
+2) 建一个空库（utf8mb4），把站点根目录指向本目录
+3) 浏览器访问 install.php，按向导填数据库与站点信息（会写 config/database.php 与 app/extra/maccms.php）
+4) 导入种子数据（安装向导里点「导入数据」即可，等价于手工执行）
+   app/install/sql/install.sql   —— 建 80 张表
+   app/install/sql/initdata.sql  —— 出厂数据
+5) 装完删掉/保留 install.lock（保留即锁死安装），登录后台先改密码
+6) 改过 static/ 或 template/default/asset/ 下的 CSS/JS 源文件后重建资源包
 php vendor/bin/think front:bundle            # 生成六张 bundle（前台 2 张 CSS、后台 1 张 CSS、后台 3 张 JS）
 php vendor/bin/think front:bundle --check    # 只校验是否与源文件一致，不写盘
 
